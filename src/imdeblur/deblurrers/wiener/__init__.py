@@ -1,1 +1,1 @@
-from imdeblur.deblurrers.wiener import WienerDeblurrer
+from .wiener import WienerDeblurrer

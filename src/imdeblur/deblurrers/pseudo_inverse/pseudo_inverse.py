@@ -16,11 +16,7 @@ class PseudoInverseDeblurrer(ClassicalDeblurrer):
         height, width = image_dim
 
         kernel = kernel / np.sum(kernel)
-        kernel_padded = np.zeros((height, width), dtype=np.float64)
-        kh, kw = kernel.shape
-        kernel_padded[:kh, :kw] = kernel
-
-        H = np.fft.fft2(kernel_padded)
+        H = self._kernel_fft((height, width), kernel)
         H_conj = np.conj(H)
         H_mag = np.abs(H)
         H_max = np.max(H_mag)

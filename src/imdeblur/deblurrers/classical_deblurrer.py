@@ -2,7 +2,7 @@ import numpy as np
 
 from imdeblur.img_features import compute_sobel_edge_strength
 from imdeblur.config import SOBEL_PARAMS
-from imdeblur.deblurrers import Deblurrer
+from imdeblur.deblurrers.deblurrer import Deblurrer
 
 
 class ClassicalDeblurrer(Deblurrer):
@@ -58,6 +58,21 @@ class ClassicalDeblurrer(Deblurrer):
             kernel = np.ones((kernel_size, kernel_size)) / (kernel_size**2)
 
         return kernel
+
+    def _kernel_fft(self, shape: tuple, kernel: np.ndarray) -> np.ndarray:
+        """
+        Frequency response of the blur that cv2.filter2D(image, -1, kernel) applies.
+
+        filter2D computes a correlation anchored at the kernel centre, so the
+        equivalent convolution kernel is the flipped one, and its origin has to
+        be rolled to pixel (0, 0). Without this the restored image is shifted
+        by about half the kernel size.
+        """
+        kh, kw = kernel.shape
+        padded = np.zeros(shape, dtype=np.float64)
+        padded[:kh, :kw] = kernel[::-1, ::-1]
+        padded = np.roll(padded, (-((kh - 1) // 2), -((kw - 1) // 2)), axis=(0, 1))
+        return np.fft.fft2(padded)
 
     def _apply_to_channel(self, image: np.ndarray, H: np.ndarray) -> np.ndarray:
         # G    : blurred image frequency representation

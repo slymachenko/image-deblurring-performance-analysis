@@ -3,8 +3,11 @@ import cv2
 
 
 def gen_gaussian_kernel(size, sigma):
-    """Generate a Gaussian blur kernel."""
-    k1d = cv2.getGaussianKernel(int(size), sigma)
+    """Generate a Gaussian blur kernel. Even sizes are rounded up to the next odd one."""
+    size = int(size)
+    if size % 2 == 0:
+        size += 1
+    k1d = cv2.getGaussianKernel(size, sigma)
     kernel = k1d @ k1d.T
     return kernel
 

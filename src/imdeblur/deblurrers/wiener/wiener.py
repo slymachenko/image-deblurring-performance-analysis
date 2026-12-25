@@ -15,7 +15,7 @@ class WienerDeblurrer(ClassicalDeblurrer):
     ) -> np.ndarray:
         height, width = image_dim
 
-        H = np.fft.fft2(kernel, s=(height, width))
+        H = self._kernel_fft((height, width), kernel)
         H_conj = np.conj(H)
         H_mag = np.abs(H)
 
