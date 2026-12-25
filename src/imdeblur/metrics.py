@@ -1,12 +1,18 @@
-import torch
+import warnings
+from functools import lru_cache
+
 import numpy as np
 from skimage.metrics import structural_similarity as ssim
 from scipy.ndimage import convolve
-import torchvision.transforms as transforms
-import lpips
-import warnings
 
 warnings.filterwarnings("ignore", category=UserWarning, module="torchvision.models")
+
+
+def _dtype_range(img1: np.ndarray, img2: np.ndarray) -> float:
+    """255 for 8-bit images; the observed range for anything else."""
+    if img1.dtype == np.uint8 and img2.dtype == np.uint8:
+        return 255.0
+    return float(max(img1.max(), img2.max()) - min(img1.min(), img2.min()))
 
 
 def calculate_ssim(
@@ -29,9 +35,7 @@ def calculate_ssim(
     float: SSIM score (1 means identical).
     """
     if data_range is None:
-        dmin = min(img1_np.min(), img2_np.min())
-        dmax = max(img1_np.max(), img2_np.max())
-        data_range = dmax - dmin
+        data_range = _dtype_range(img1_np, img2_np)
 
     return ssim(
         img1_np,
@@ -58,9 +62,7 @@ def calculate_psnr(
         float: PSNR value in dB (higher is better).
     """
     if data_range is None:
-        dmin = min(img1_np.min(), img2_np.min())
-        dmax = max(img1_np.max(), img2_np.max())
-        data_range = dmax - dmin
+        data_range = _dtype_range(img1_np, img2_np)
 
     mse = np.mean((img1_np.astype(np.float64) - img2_np.astype(np.float64)) ** 2)
     if mse == 0:
@@ -73,7 +75,7 @@ def calculate_lpips(
     img1_np: np.ndarray,
     img2_np: np.ndarray,
     net_type: str = "alex",
-    device: str = "cuda" if torch.cuda.is_available() else "cpu",
+    device: str = None,
 ):
     """
     Calculate Learned Perceptual Image Patch Similarity (LPIPS) between two images.
@@ -87,6 +89,11 @@ def calculate_lpips(
     Returns:
         float: LPIPS score (lower means more similar).
     """
+    import torch
+    import torchvision.transforms as transforms
+
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+
     # Ensure float32 and range [0,1]
     img1_np = img1_np.astype(np.float32)
     img2_np = img2_np.astype(np.float32)
@@ -105,10 +112,18 @@ def calculate_lpips(
     img2_tensor = transform(img2_np).unsqueeze(0).to(device)
 
     # Load LPIPS model
-    loss_fn = lpips.LPIPS(net=net_type, verbose=False).to(device)
+    loss_fn = _lpips_model(net_type, device)
     with torch.no_grad():
         lpips_score = loss_fn(img1_tensor, img2_tensor).item()
     return lpips_score
+
+
+@lru_cache(maxsize=None)
+def _lpips_model(net_type: str, device: str):
+    """Load each LPIPS network once instead of once per image."""
+    import lpips
+
+    return lpips.LPIPS(net=net_type, verbose=False).to(device)
 
 
 def calculate_gmsd(
@@ -119,8 +134,8 @@ def calculate_gmsd(
     Calculate Gradient Magnitude Similarity Deviation (GMSD) between two images.
 
     Args:
-        img1_np: First image as a numpy array (H, W, C) or (H, W).
-        img2_np: Second image as a numpy array (H, W, C) or (H, W).
+        img1_np: First image, RGB (H, W, C) or grayscale (H, W).
+        img2_np: Second image, same layout.
 
     Returns:
         float: GMSD score (lower means more similar).
@@ -131,12 +146,10 @@ def calculate_gmsd(
             return np.dot(img[..., :3], [0.299, 0.587, 0.114])
         return img
 
-    img1 = to_gray(img1_np.astype(np.float32))
-    img2 = to_gray(img2_np.astype(np.float32))
-
-    # Normalize to [0, 1]
-    img1 = (img1 - img1.min()) / (img1.max() - img1.min() + 1e-12)
-    img2 = (img2 - img2.min()) / (img2.max() - img2.min() + 1e-12)
+    # Scale both images by the same constant
+    scale = 255.0 if img1_np.dtype == np.uint8 else 1.0
+    img1 = to_gray(img1_np.astype(np.float32)) / scale
+    img2 = to_gray(img2_np.astype(np.float32)) / scale
 
     # Prewitt filters for gradient computation
     fx = np.array([[1, 0, -1], [1, 0, -1], [1, 0, -1]], dtype=np.float32) / 3.0

@@ -22,7 +22,8 @@ class MPRNetDeblurrer(Deblurrer):
         self.model.train(True).half()
 
     def deblur(self, image: np.ndarray) -> np.ndarray:
-        input_ = TF.to_tensor(image).unsqueeze(0).cuda().half()
+        # The weights expect RGB, the interface takes BGR
+        input_ = TF.to_tensor(image[:, :, ::-1].copy()).unsqueeze(0).cuda().half()
 
         # Pad the input if not_multiple_of 8
         h, w = input_.shape[2], input_.shape[3]
@@ -45,7 +46,7 @@ class MPRNetDeblurrer(Deblurrer):
         restored = restored.permute(0, 2, 3, 1).cpu().detach().numpy()
         restored = (restored[0] * 255).round().astype(np.uint8)
 
-        return restored
+        return restored[:, :, ::-1].copy()
 
     def _load_checkpoint(self, model, weights_path):
         checkpoint = torch.load(weights_path)

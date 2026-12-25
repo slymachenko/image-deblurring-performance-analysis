@@ -37,7 +37,10 @@ class DeblurGANv2Deblurrer(Deblurrer):
     def deblur(self, image: np.ndarray) -> np.ndarray:
         h, w, _ = image.shape
 
-        # Preprocess: Normalize and pad the image
+        # Preprocess: the weights expect RGB, the interface takes BGR
+        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+
+        # Normalize and pad the image
         image = self.normalize(image=image)["image"]
         block_size = 32
         min_height = (h // block_size + 1) * block_size if h % block_size != 0 else h
@@ -65,5 +68,6 @@ class DeblurGANv2Deblurrer(Deblurrer):
         pred = (pred + 1) / 2.0 * 255.0  # Rescale from [-1,1] to [0,255]
         pred = pred.astype("uint8")
         pred = pred[:h, :w, :]  # Remove padding
+        pred = cv2.cvtColor(pred, cv2.COLOR_RGB2BGR)
 
         return pred
