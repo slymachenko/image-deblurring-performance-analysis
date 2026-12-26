@@ -53,9 +53,9 @@ TEST_BLURRED_MOTION_DIR = TEST_BLURRED_DIR / "motion"
 # BLUR PARAMETERS
 BLUR_TYPES = ["box", "gaussian", "motion"]
 BLUR_PARAM_RANGES = {
-    "box": {"size": (5, 15)},
-    "gaussian": {"size": (5, 21), "sigma": (0.5, 4.0)},
-    "motion": {"length": (5, 30), "angle": (0, 360)},
+    "box": {"size": (5, 15, int)},
+    "gaussian": {"size": (5, 21, int), "sigma": (0.5, 4.0, float)},
+    "motion": {"length": (5, 30, int), "angle": (0, 360, float)},
 }
 
 # LISTS
