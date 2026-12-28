@@ -1,16 +1,6 @@
 import cv2
 import numpy as np
 
-# Gaussian filter to suppress noise before edge detection
-GAUSSIAN_PARAMS = {
-    'ksize': (3, 3),
-    'sigma': 1.0
-}
-
-# Sobel kernel size
-SOBEL_PARAMS = {
-    'ksize': 3
-}
 
 def compute_rms_contrast(image: np.ndarray) -> float:
     """
@@ -29,9 +19,7 @@ def compute_rms_contrast(image: np.ndarray) -> float:
 
 
 def compute_sobel_edge_strength(
-    image: np.ndarray,
-    gaussian_params: dict,
-    sobel_params: dict
+    image: np.ndarray, gaussian_params: dict, sobel_params: dict
 ) -> float:
     """
     Calculates average gradient magnitude using Sobel filters.
@@ -45,33 +33,19 @@ def compute_sobel_edge_strength(
         float: Average gradient (edge strength)
     """
     img_blur = cv2.GaussianBlur(
-        image,
-        gaussian_params['ksize'],
-        sigmaX=gaussian_params['sigma']
+        image, gaussian_params["ksize"], sigmaX=gaussian_params["sigma"]
     )
 
-    sobel_x = cv2.Sobel(
-        img_blur,
-        cv2.CV_64F,
-        1, 0,
-        ksize=sobel_params['ksize']
-    )
+    sobel_x = cv2.Sobel(img_blur, cv2.CV_64F, 1, 0, ksize=sobel_params["ksize"])
 
-    sobel_y = cv2.Sobel(
-        img_blur,
-        cv2.CV_64F,
-        0, 1,
-        ksize=sobel_params['ksize']
-    )
+    sobel_y = cv2.Sobel(img_blur, cv2.CV_64F, 0, 1, ksize=sobel_params["ksize"])
 
     gradient_magnitude = np.sqrt(sobel_x**2 + sobel_y**2)
     return gradient_magnitude, np.mean(gradient_magnitude)
 
 
 def compute_canny_edge_density(
-        image: np.ndarray, 
-        gaussian_params: dict, 
-        canny_thresholds: dict = None
+    image: np.ndarray, gaussian_params: dict, canny_thresholds: dict = None
 ) -> float:
     """
     Calculates edge density as the proportion of edge pixels using Canny edge detection.
@@ -93,9 +67,7 @@ def compute_canny_edge_density(
 
     # Apply Gaussian blur to reduce noise
     img_blur = cv2.GaussianBlur(
-        image,
-        gaussian_params['ksize'],
-        sigmaX=gaussian_params['sigma']
+        image, gaussian_params["ksize"], sigmaX=gaussian_params["sigma"]
     )
 
     # Calculate Canny thresholds if not provided
@@ -103,16 +75,12 @@ def compute_canny_edge_density(
         img_median = np.median(img_blur)
         img_sigma = 0.33
         canny_thresholds = {
-            'low': int(max(0, (1.0 - img_sigma) * img_median)),
-            'high': int(min(255, (1.0 + img_sigma) * img_median))
+            "low": int(max(0, (1.0 - img_sigma) * img_median)),
+            "high": int(min(255, (1.0 + img_sigma) * img_median)),
         }
 
     # Apply Canny edge detection
-    edges = cv2.Canny(
-        img_blur,
-        canny_thresholds['low'],
-        canny_thresholds['high']
-    )
+    edges = cv2.Canny(img_blur, canny_thresholds["low"], canny_thresholds["high"])
 
     # Compute edge density as proportion of edge pixels
     edge_density = np.sum(edges > 0) / edges.size

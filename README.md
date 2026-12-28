@@ -8,42 +8,29 @@ Dataset is availiable on [[HuggingFace]](https://huggingface.co/datasets/slymach
 
 ## Getting Started
 
-> [!NOTE]
-> Please make sure you have [conda](https://docs.conda.io/projects/conda/en/latest/user-guide/install/index.html) installed on your system.
+Use Python 3.10-3.13 and install the project from the repository root.
 
-1. Clone the Repository:
+For dataset analysis:
 
-    ```bash
-    git clone https://github.com/slymachenko/image-deblurring-performance-analysis.git
-    cd image-deblurring-performance-analysis
-    ```
+```bash
+python -m pip install -e .
+```
 
-2. Create Conda environment using file `environment.yml`:
+For dataset creation on a CUDA 12.4-compatible NVIDIA system, install the PyTorch CUDA wheels, then the optional creation dependencies. `img2dataset` requires `albumentations<2`, so the `dev` extra constrains Albumentations to the compatible 1.x series.
 
-   - For *Dataset Creation* part:
+```bash
+python -m pip install --index-url https://download.pytorch.org/whl/cu124 \
+  torch==2.6.0 torchvision==0.21.0
+python -m pip install -e ".[dev]"
+```
 
-    ```bash
-    conda create --file notebooks/dataset_creation/environment.yml
-    conda activate idpa-creation
-    ```
-
-   - For *Dataset Analysis* part:
-
-    ```bash
-    conda create --file notebooks/dataset_analysis/environment.yml
-    conda activate idpa-analysis
-    ```
-
-3. Download dataset from HuggingFace: [[Link]](https://huggingface.co/datasets/slymachenko/image-deblurring-performance-analysis)
-
-    Follow the file structure of the HuggingFace repository with the root of it being `data/image-deblurring-performance-analysis/`
-
-4. Run the desired script/notebook in the conda environment.
+Download the dataset from [[HuggingFace](https://huggingface.co/datasets/slymachenko/image-deblurring-performance-analysis)] and follow its file structure under `data/image-deblurring-performance-analysis/`. Then run the desired notebook from the repository.
 
 ## Credits
 
 Parts of this project were inspired by or copied from the following sources:
 
+- [HQ-50K Dataset](https://github.com/littleyaang/hq-50k)
 - [MPRNet repository](https://github.com/swz30/MPRNet)
 - [DeblurGAN-v2 repository](https://github.com/VITA-Group/DeblurGANv2)
 
