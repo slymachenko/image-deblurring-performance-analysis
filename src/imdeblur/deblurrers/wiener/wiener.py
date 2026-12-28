@@ -6,7 +6,7 @@ from typing import Tuple
 
 
 class WienerDeblurrer(ClassicalDeblurrer):
-    def __init__(self, reg: float = 1e-3):
+    def __init__(self, reg: float = 1e-2):
         super().__init__(name="wiener")
         self.reg = reg
 
