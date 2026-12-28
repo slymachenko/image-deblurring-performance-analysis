@@ -33,6 +33,7 @@ dev = [
     "PyYAML>=6,<7",
     "scikit-image>=0.25.2,<1",
     "scikit-learn>=1.6.1,<2",
+    "six>=1.16,<2",
     "torch==2.6.0",
     "torchvision==0.21.0",
     "tqdm>=4.67,<5",
