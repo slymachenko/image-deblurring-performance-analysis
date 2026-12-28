@@ -95,8 +95,8 @@ class ClassicalDeblurrer(Deblurrer):
 
         kernel = kernel / np.sum(kernel)
 
-        pad = 2 * max(kernel.shape)
-        image = np.pad(image, ((pad, pad), (pad, pad), (0, 0)), mode="reflect")
+        h, w = image.shape[:2]
+        image = np.pad(image, ((0, h - 2), (0, w - 2), (0, 0)), mode="reflect")
         height, width = image.shape[:2]
 
         filter_fft = self._calculate_filter((height, width), kernel)
@@ -105,5 +105,5 @@ class ClassicalDeblurrer(Deblurrer):
         for ch in range(channels):
             deblurred[:, :, ch] = self._apply_to_channel(image[:, :, ch], filter_fft)
 
-        deblurred = deblurred[pad:-pad, pad:-pad]
+        deblurred = deblurred[:h, :w]
         return np.clip(deblurred.squeeze(), 0, 255).astype(np.uint8)
